@@ -1,0 +1,21 @@
+{
+  "name": "secret-santa",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "page": "node scripts/page.mjs",
+    "dev": "node scripts/page.mjs && wrangler dev",
+    "deploy": "node scripts/page.mjs && wrangler deploy",
+    "draw": "node build.mjs --remote",
+    "draw:local": "node build.mjs --local",
+    "status": "node scripts/status.mjs",
+    "reset": "node scripts/reset.mjs"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.173.1"
+  }
+}

@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Secret Santa Draw</title>
-<meta name="claude:search" content="A festive Secret Santa draw page. Each participant types or picks their name and opens a shaking gift box to reveal who they will buy a gift for. Pine green and red velvet styling with falling snow and tip-toeing Santa animations. Also called a gift exchange or Kris Kringle picker.">
+<meta name="claude:search" content="A festive Secret Santa draw page. Each participant opens their private link, confirms their name, and opens a shaking gift box to reveal who they will buy a gift for. Pine green and red velvet styling with falling snow and tip-toeing Santa animations. Also called a gift exchange or Kris Kringle picker.">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Outfit:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
@@ -22,7 +22,8 @@ input{width:100%;font:inherit;padding:.85rem 1rem;border:2px solid #d9cbb8;borde
 input:focus,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 button{margin-top:1rem;width:100%;font:600 1.1rem Outfit,sans-serif;padding:.9rem;border:0;border-radius:.75rem;background:var(--red);color:#fff;cursor:pointer;transition:transform .15s}
 button:active{transform:scale(.97)}button.ghost{background:transparent;color:var(--cardink);border:2px solid #d9cbb8}
-.err{color:var(--red);min-height:1.5em;margin:.5rem 0 0;font-size:.95rem}
+.err{color:var(--red);margin:.5rem 0 0;min-height:1.5em}
+button:disabled{opacity:.6;cursor:wait}
 .box{width:9rem;height:9rem;margin:1rem auto;position:relative;cursor:pointer}
 .box .lid{position:absolute;left:-.5rem;right:-.5rem;top:0;height:2.5rem;background:var(--red);border-radius:.4rem;z-index:2;transition:transform .7s cubic-bezier(.3,1.6,.5,1)}
 .box .base{position:absolute;inset:2rem 0 0;background:#e23a46;border-radius:.4rem}
@@ -46,43 +47,81 @@ small{display:block;margin-top:1rem;opacity:.7}
 <main>
 <div class="hero"><img id="heroImg" alt="Santa holding a finger to his lips"></div>
 <h1>Shh… it’s Secret Santa</h1>
-<p class="lead">__N__ elves, one gift each. Enter your name to find out who you’re buying for — and keep it to yourself.</p>
-<section class="panel" id="step1">
-<label for="name">Your name</label>
-<input id="name" list="names" autocomplete="off" placeholder="Start typing your name">
-<datalist id="names"></datalist>
-<p class="err" id="err"></p>
-<button id="go">Draw my person</button>
+<p class="lead">__N__ elves, one gift each. Open your gift to find out who you’re buying for — and keep it to yourself.</p>
+<section class="panel" id="nolink" hidden>
+<p><strong>Every elf has a personal link.</strong></p>
+<p>Open the private link the organiser sent you to see who you’re buying for. If you lost it, ask the organiser to send it again.</p>
+</section>
+<section class="panel" id="step1" hidden>
+<form id="form">
+<label for="name">Confirm your full name</label>
+<input id="name" autocomplete="name" placeholder="e.g. Jane Wanjiru" required>
+<p class="err" id="err" role="alert"></p>
+<button id="go">Unlock my gift</button>
+</form>
+<small style="opacity:.75">Your link only works on the first device that unlocks it — so open it on your own phone.</small>
+</section>
+<section class="panel" id="blocked" hidden>
+<p><strong id="blockedTitle"></strong></p>
+<p id="blockedMsg"></p>
 </section>
 <section class="panel" id="step2" hidden>
 <p id="hi"></p>
 <div class="box" id="box" role="button" tabindex="0" aria-label="Open the gift"><div class="lid"></div><div class="base"></div></div>
 <p id="tap">Tap the gift to open it</p>
-<div class="reveal" id="reveal"><img id="revImg" alt="Santa saying shh"><p>You’re Secret Santa for</p><div class="who" id="who"></div><p>Don’t tell a soul.</p></div>
-<button class="ghost" id="again">Done — hide and let the next person draw</button>
+<div class="reveal" id="reveal"><img id="revImg" alt="Santa saying shh"><p>You’re Secret Santa for</p><div class="who" id="who"></div><p>Don’t tell a soul. You can come back to this link on this device any time.</p></div>
+<button class="ghost" id="hide" hidden>Hide it again</button>
 </section>
 <div class="strip" id="strip"></div>
-<small>Each name is matched to exactly one other person, and nobody draws themselves.</small>
+<small>Each name is matched to exactly one other person, and nobody draws themselves. Your link only unlocks your own match, on one device.</small>
 </main>
 <img class="sneak" id="sneak" alt="">
 <script>
-const IM=__IMGS__,P=__PAIRS__,N=Object.keys(P).sort((a,b)=>a.localeCompare(b));
+const IM=__IMGS__;
 const $=id=>document.getElementById(id);
 $('heroImg').src=IM.hero;$('sneak').src=IM.sneak;$('revImg').src=IM.shh;
 [IM.shh,IM.glove,IM.banner].forEach(s=>{const i=new Image();i.src=s;i.alt="";$('strip').append(i)});
-N.forEach(n=>{const o=document.createElement('option');o.value=n;$('names').append(o)});
-const dec=s=>new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0))).split('').reverse().join('');
+
+// The secret lives after # in the link, which browsers never send to the server on page load.
+const token=new URLSearchParams(location.hash.slice(1)).get('k');
+let store;try{store=localStorage;store.setItem('t','1');store.removeItem('t')}catch{store=null}
+const device=(()=>{if(!store)return null;let d=store.getItem('santa-device');
+ if(!d){d=crypto.randomUUID?crypto.randomUUID():[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');store.setItem('santa-device',d)}return d})();
+const MSG={
+ claimed:['Already claimed','This link was already opened on another device. Open it on the phone or computer you first used. If that wasn’t you, tell the organiser.'],
+ locked:['Link locked','Too many wrong names were typed for this link. Ask the organiser to unlock it.'],
+ link:['Unknown link','This link doesn’t match this year’s draw. Ask the organiser for your current link.'],
+ bad:['Broken link','This link looks incomplete. Copy the whole link from the organiser’s message and try again.'],
+ storage:['Private browsing?','This browser can’t remember your device, so it can’t unlock your gift. Open the link in a normal (not private/incognito) window.'],
+};
+const block=k=>{const[t,m]=MSG[k]||MSG.bad;$('step1').hidden=true;$('step2').hidden=true;$('blocked').hidden=false;$('blockedTitle').textContent=t;$('blockedMsg').textContent=m};
 let me=null;
-$('go').onclick=()=>{const v=$('name').value.trim().toLowerCase();
- me=N.find(n=>n.toLowerCase()===v);
- if(!me){$('err').textContent='That name isn’t on the list. Pick it from the suggestions as you type.';return}
- $('err').textContent='';$('step1').hidden=true;$('step2').hidden=false;
- $('hi').textContent=`Ho ho ho, ${me.split(' ')[0]}! Your gift is waiting.`;$('box').classList.add('shake')};
-const open=()=>{const b=$('box');if(b.classList.contains('open'))return;b.classList.remove('shake');b.classList.add('open');
- $('tap').hidden=true;$('who').textContent=dec(P[me]);setTimeout(()=>$('reveal').classList.add('show'),400);
+async function claim(name){
+ const r=await fetch('/api/claim',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token,name,device})});
+ return{status:r.status,data:await r.json().catch(()=>({error:'bad'}))};
+}
+function show(m){me=m;$('step1').hidden=true;$('step2').hidden=false;
+ $('hi').textContent=`Ho ho ho, ${m.from.split(' ')[0]}! Your gift is waiting.`;$('box').classList.add('shake')}
+async function submit(name,auto){
+ $('go').disabled=true;$('err').textContent='';
+ try{const{status,data}=await claim(name);
+  if(status===200){store.setItem('santa-name:'+token,name);show(data);return}
+  if(auto){store.removeItem('santa-name:'+token);$('step1').hidden=false;if(data.error==='name')return}
+  if(data.error==='name'){$('err').textContent=`That name doesn’t match this link. ${data.left} ${data.left===1?'try':'tries'} left.`;return}
+  block(data.error);
+ }catch{$('err').textContent='Couldn’t reach Santa’s workshop. Check your connection and try again.';$('step1').hidden=false}
+ finally{$('go').disabled=false}
+}
+if(!token)$('nolink').hidden=false;
+else if(!/^[A-Za-z0-9_-]{16,64}$/.test(token))block('bad');
+else if(!store)block('storage');
+else{const saved=store.getItem('santa-name:'+token);if(saved)submit(saved,true);else $('step1').hidden=false}
+$('form').onsubmit=e=>{e.preventDefault();const v=$('name').value.trim();if(v)submit(v,false)};
+const open=()=>{const b=$('box');if(!me||b.classList.contains('open'))return;b.classList.remove('shake');b.classList.add('open');
+ $('tap').hidden=true;$('who').textContent=me.to;setTimeout(()=>{$('reveal').classList.add('show');$('hide').hidden=false},400);
  const s=$('sneak');s.classList.remove('go');void s.offsetWidth;s.classList.add('go');burst()};
 $('box').onclick=open;$('box').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}};
-$('again').onclick=()=>{me=null;$('name').value='';$('box').className='box';$('reveal').classList.remove('show');$('tap').hidden=false;$('step2').hidden=true;$('step1').hidden=false;window.scrollTo(0,0)};
+$('hide').onclick=()=>{$('box').className='box shake';$('reveal').classList.remove('show');$('who').textContent='';$('tap').hidden=false;$('hide').hidden=true;window.scrollTo(0,0)};
 // snow + confetti
 const c=$('snow'),x=c.getContext('2d');let W,H,F=[],C=[];
 const rs=()=>{W=c.width=innerWidth;H=c.height=innerHeight};rs();addEventListener('resize',rs);

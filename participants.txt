@@ -1,0 +1,29 @@
+# One participant per line. Lines starting with # are ignored.
+Alamin Juma
+Bevan Odhiambo Ochieng
+Brian Baraza
+Brian Gatana
+Chief Mentor001
+Gilbert Amolo
+Hamza Hassan Hamza
+Hezel Greation
+Hillary Juma
+Ian Joel
+Idris Sarbabi Iddi
+Imaad Jibran
+Innocent Jano Ochieng
+Jamila Mghoi
+Jean Powell Obuya
+Jeanette Karuku
+Jilo Igwo
+Ken Miheso
+Kevin Victor Ekai
+Kevin Wafula
+Khadijah Abdallah
+Martin Kitheka
+Nancy Moraa
+Patience Mutua
+Salim Barisa
+Shamza Abdi
+Tabitha Njogu
+Zuhra Shariff

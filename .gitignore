@@ -1,9 +1,8 @@
+# PRIVATE: everyone's personal links / all matches. Never commit or share these.
+links.csv
+draw.sql
+
 node_modules/
-.next/
-dist/
-build/
-.env
-.env.local
-.env.*.local
-coverage/
+.wrangler/
+public/
 .DS_Store
