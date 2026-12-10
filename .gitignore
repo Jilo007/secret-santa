@@ -1,6 +1,7 @@
 # PRIVATE: everyone's personal links / all matches. Never commit or share these.
 links.csv
 draw.sql
+send.html
 
 node_modules/
 .wrangler/

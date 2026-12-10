@@ -9,7 +9,7 @@
       "binding": "DB",
       "database_name": "secret-santa",
       // Filled in by `npm run setup` (npx wrangler d1 create secret-santa).
-      "database_id": "00000000-0000-0000-0000-000000000000"
+      "database_id": "79f77daf-a207-4779-9288-1d162b32a0a5"
     }
   ]
 }

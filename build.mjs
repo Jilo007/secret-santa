@@ -9,7 +9,7 @@
 // Every run is a NEW draw: all earlier links stop working.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash, randomBytes, randomInt } from 'node:crypto';
-import { d1 } from './scripts/d1.mjs';
+import { load, query } from './scripts/d1.mjs';
 import { readNames, writePage } from './scripts/page.mjs';
 
 const args = process.argv.slice(2);
@@ -59,8 +59,13 @@ writeFileSync('links.csv', '﻿Name,Link\n' + links.map(r => r.map(csv).join(','
 console.log(`Drew ${names.length} participants. Page written to public/index.html.`);
 if (target) {
   console.log(`Loading the draw into the ${target} database…`);
-  const out = d1(sql, target, { json: true });
-  if (!out.every(r => r.success)) throw new Error('Loading the draw failed: ' + JSON.stringify(out));
+  load(sql, target);
+  const [check] = query('SELECT COUNT(*) AS n, SUM(device_hash IS NULL) AS free FROM draws;', target);
+  const { n, free } = check.results[0];
+  if (n !== names.length || free !== names.length) {
+    throw new Error(`Database check failed: expected ${names.length} unclaimed rows, found ${n} rows (${free} unclaimed). Do NOT send links.csv; run the draw again.`);
+  }
+  console.log(`Verified: ${n} links in the database, all unclaimed.`);
   console.log(`Done. links.csv has everyone's private link — send each person only their own.`);
 } else {
   writeFileSync('draw.sql', sql);

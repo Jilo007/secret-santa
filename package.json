@@ -10,7 +10,8 @@
     "draw": "node build.mjs --remote",
     "draw:local": "node build.mjs --local",
     "status": "node scripts/status.mjs",
-    "reset": "node scripts/reset.mjs"
+    "reset": "node scripts/reset.mjs",
+    "send": "node scripts/sendpage.mjs"
   },
   "engines": {
     "node": ">=22.19.0"
